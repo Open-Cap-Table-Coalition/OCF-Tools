@@ -9,13 +9,11 @@ type Results = {
   resulting_security_ids: string[];
   security_id: string;
   date: string;
-  split_transaction_id?: string;
 };
 const ids = (data: DeepReadonly<Results>): readonly string[] =>
   Array.isArray(data.resulting_security_ids) ? data.resulting_security_ids : [];
 const needsAvailableOutput = (data: DeepReadonly<Results>) =>
-  data.object_type === "TX_STOCK_TRANSFER" ||
-  (data.object_type === "TX_STOCK_REISSUANCE" && data.split_transaction_id == null);
+  data.object_type === "TX_STOCK_TRANSFER" || data.object_type === "TX_STOCK_REISSUANCE";
 
 const issuanceReads = (id?: string) => id === undefined ? [] : [stockField(id)];
 

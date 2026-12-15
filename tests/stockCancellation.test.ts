@@ -132,6 +132,22 @@ describe("stock removed the same day another transaction names it", () => {
     expect(context.result).toContain("is complete");
   });
 
+  it("rejects a split reissuance when its resulting stock was retracted earlier that day", () => {
+    const split = {
+      id: "split", object_type: "TX_STOCK_CLASS_SPLIT", date: source.date, stock_class_id: "common",
+      split_ratio: { numerator: "2", denominator: "1" },
+    };
+    const context = run([
+      stock("held", "100", "2021-01-01"), split, stock("result", "200"),
+      { id: "retract", object_type: "TX_STOCK_RETRACTION", security_id: "result", date: source.date, reason_text: "Issued in error" },
+      { ...source, object_type: "TX_STOCK_REISSUANCE", resulting_security_ids: ["result"], split_transaction_id: split.id },
+    ]);
+
+    expect(context.findings).toEqual([failedCheck("resulting-stock-exists")]);
+    expect(context.result).toContain("is complete and found 1 error");
+    expect(context.snapshots.at(-1)?.stockIssuances).toMatchObject([{ quantity: "100" }]);
+  });
+
   it("counts stock removed that day on a record saved without its removal", () => {
     const context = run([stock("balance", "4"), cancelled("balance", "4")]);
     const { removal: _removal, ...saved } = securityById(context.nodes, "balance")!;
