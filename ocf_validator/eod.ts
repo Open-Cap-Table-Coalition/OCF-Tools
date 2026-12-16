@@ -62,8 +62,7 @@ const RUN_EOD = (context: OcfMachineContext, event: { date: string }): Snapshot 
         break;
       }
       case "convertibleIssuances": {
-        const convertible = node.issuance.value as { purchase_price?: unknown };
-        snapshot.convertibles.push({ ...common, purchase_price: convertible.purchase_price });
+        snapshot.convertibles.push({ ...common, investment_amount: node.issuance.value.investment_amount });
         break;
       }
       case "warrantIssuances":

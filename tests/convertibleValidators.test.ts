@@ -732,6 +732,7 @@ describe("convertible conversion through ocfValidator", () => {
   // stock and equity compensation validators; the equity compensation
   // acceptance once crashed a run that got past a conversion (#203).
   it("converts into same-day stock and validates the transactions after it", () => {
+    const investment_amount = { amount: "25000.00", currency: "USD" };
     const context = validatePackage(
       [
         { id: "eca-1", object_type: "TX_EQUITY_COMPENSATION_ACCEPTANCE", security_id: "option-1", date: "2021-07-01" },
@@ -739,7 +740,7 @@ describe("convertible conversion through ocfValidator", () => {
         { id: "sa-1", object_type: "TX_STOCK_ACCEPTANCE", security_id: "stock-1", date: "2021-07-01" },
         { id: "si-1", object_type: "TX_STOCK_ISSUANCE", security_id: "stock-1", stakeholder_id: "holder-a", stock_class_id: "common", custom_id: "CS-1", quantity: "100", stock_legend_ids: [], date: "2021-06-01" },
         { id: "cv-1", object_type: "TX_CONVERTIBLE_CONVERSION", security_id: "safe-1", resulting_security_ids: ["stock-1"], date: "2021-06-01" },
-        { id: "ci-1", object_type: "TX_CONVERTIBLE_ISSUANCE", security_id: "safe-1", stakeholder_id: "holder-a", custom_id: "SAFE-1", date: "2021-01-01" },
+        { id: "ci-1", investment_amount, object_type: "TX_CONVERTIBLE_ISSUANCE", security_id: "safe-1", stakeholder_id: "holder-a", custom_id: "SAFE-1", date: "2021-01-01" },
       ],
       [{ id: "holder-a" }],
       [{ id: "common" }],
@@ -747,7 +748,7 @@ describe("convertible conversion through ocfValidator", () => {
 
     expect(context.result).toBe("The validation of the OCF package for Test Co is complete and the package appears valid.");
     expect(context.findings).toEqual([]);
-    const safe = { date: "2021-01-01", custom_id: "SAFE-1", stakeholder: "holder-a" };
+    const safe = { investment_amount, date: "2021-01-01", custom_id: "SAFE-1", stakeholder: "holder-a" };
     const stock = { date: "2021-06-01", custom_id: "CS-1", stakeholder: "holder-a", stock_class: "common", quantity: "100" };
     const option = { date: "2021-07-01", custom_id: "EC-1", stakeholder: "holder-a", quantity: "50" };
     expect(context.snapshots).toEqual([

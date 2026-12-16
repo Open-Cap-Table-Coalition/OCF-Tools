@@ -5,6 +5,7 @@
  * it. Field values are projected from the (currently untyped) issuance records.
  */
 
+import type { OCFMonetary } from "./vendor/ocf-types";
 import type { Subject } from "./finding";
 
 export interface SnapshotStockIssuance {
@@ -19,7 +20,7 @@ export interface SnapshotConvertibleIssuance {
   date: string;
   custom_id: string;
   stakeholder: string;
-  purchase_price: unknown;
+  investment_amount: OCFMonetary;
 }
 
 export interface SnapshotWarrantIssuance {
