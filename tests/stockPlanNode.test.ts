@@ -692,6 +692,21 @@ describe("stock issued from a plan", () => {
     expect(context.nodes.plan.get(PLAN.id)?.drawn.value).toBe("0");
   });
 
+  it.each(["TX_EQUITY_COMPENSATION_EXERCISE", "TX_PLAN_SECURITY_RELEASE"])("checks the grant class on a planless %s", (type) => {
+    const deliver = (expected?: string) => validatePackage([
+      grant("g-1", "option", "100", { stock_plan_id: undefined, stock_class_id: expected }),
+      { ...stock, stock_plan_id: undefined, stock_class_id: "preferred" },
+      { id: "deliver", object_type: type, security_id: "option", quantity: "50", date: stock.date,
+        settlement_date: stock.date, resulting_security_ids: ["stock-1"] },
+    ], stakeholders, [{ id: "common" }, { id: "preferred" }], []);
+
+    expect(ofTransactions(deliver("common"))).toMatchObject([
+      { check: "plan-replacement", outcome: "failed", message: expect.stringMatching(/stock-1.*preferred.*common/) },
+    ]);
+    expect(deliver("preferred").result).toMatch(/appears valid\.$/);
+    expect(deliver().result).toMatch(/appears valid\.$/);
+  });
+
   it.each([
     { type: "TX_EQUITY_COMPENSATION_EXERCISE", issued: "2022-02-01" },
     { type: "TX_PLAN_SECURITY_RELEASE", issued: "2022-02-15" },

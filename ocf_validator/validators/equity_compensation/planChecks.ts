@@ -90,6 +90,16 @@ export const planReplacement = {
     const family = stock ? "TX_STOCK_ISSUANCE" : "TX_EQUITY_COMPENSATION_ISSUANCE";
     // Usually the target has already been issued. Look ahead only for outstanding references.
     const targets = ids.map((id) => read(securityField(undefined, id, "issuance")) ?? issuanceAhead(context, stock, id));
+    // The grant can specify the class of stock even when it has no plan.
+    if (stock && source.stock_class_id) {
+      const mismatches: string[] = [];
+      for (const target of targets) {
+        if (target && isOfType(target, "TX_STOCK_ISSUANCE") && target.stock_class_id && target.stock_class_id !== source.stock_class_id) {
+          mismatches.push(text`Security ${target.security_id} has stock class ${target.stock_class_id}, but grant ${data.security_id} specifies ${source.stock_class_id}.`);
+        }
+      }
+      if (mismatches.length) return mismatches;
+    }
     // A planless grant or stock from a different plan has no charge to carry from this source.
     const carriesCharge = targets.some((tx) => tx && "stock_plan_id" in tx && isStockPlanId(tx.stock_plan_id) &&
       (!stock || tx.stock_plan_id === source.stock_plan_id));
@@ -112,7 +122,7 @@ export const planReplacement = {
       const removedEarlier = read(securityField(undefined, id, "lifecycle")) === "removed" && (!date || removal?.date !== date);
       if (!target || !isOfType(target, family) || removedEarlier ||
           claimed || target.date !== date || !isQuantity(target.quantity) ||
-          (source.stock_class_id && target.stock_class_id && source.stock_class_id !== target.stock_class_id) ||
+          (!stock && source.stock_class_id && target.stock_class_id && source.stock_class_id !== target.stock_class_id) ||
           (!stock && (target.stock_plan_id !== source.stock_plan_id ||
             ("compensation_type" in target && target.compensation_type !== source.compensation_type))) ||
           ((balance || stock) && target.stakeholder_id !== source.stakeholder_id)) {
