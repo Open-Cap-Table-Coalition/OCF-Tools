@@ -1,5 +1,6 @@
 import type { OcfMachineContext } from "../types/validator";
 import type { DefectMark, Snapshot, SnapshotStockPlan } from "../types/snapshot";
+import { isNumeric } from "./numeric";
 import { isOnCapTable } from "./lifecycle";
 import { securityRecords, type PlanNode, type SecurityNode } from "./nodes";
 import type { CollectionKey } from "./validators";
@@ -62,8 +63,12 @@ const RUN_EOD = (context: OcfMachineContext, event: { date: string }): Snapshot 
         break;
       }
       case "convertibleIssuances": {
-        const convertible = node.issuance.value as { purchase_price?: unknown };
-        snapshot.convertibles.push({ ...common, purchase_price: convertible.purchase_price });
+        const investment = node.issuance.value.investment_amount;
+        if (isNumeric(investment?.amount) && typeof investment.currency === "string" && /^[A-Z]{3}$/.test(investment.currency)) {
+          snapshot.convertibles.push({ ...common, investment_amount: { amount: investment.amount, currency: investment.currency } });
+        } else {
+          snapshot.convertibles.push(common);
+        }
         break;
       }
       case "warrantIssuances":

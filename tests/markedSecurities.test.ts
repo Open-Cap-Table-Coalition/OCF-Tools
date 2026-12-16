@@ -50,7 +50,7 @@ describe("a package with two unrelated mistakes", () => {
   });
 
   it("marks the entries the two mistakes left in doubt, and no others", () => {
-    const safe = { date: "2021-01-05", custom_id: "SAFE-1", stakeholder: "ada" };
+    const safe = { date: "2021-01-05", custom_id: "SAFE-1", stakeholder: "ada", investment_amount: { amount: "50000.00", currency: "USD" } };
     const secondWarrant = { date: "2021-04-01", custom_id: "W-2", stakeholder: "grace", purchase_price: { amount: "50.00", currency: "USD" } };
     // Show the failed issuance even though its details are unknown.
     const failedWarrant = { defects: { lifecycle: [WARRANT_ISSUANCE], issuance: [WARRANT_ISSUANCE] } };
