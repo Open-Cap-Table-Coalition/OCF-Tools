@@ -20,7 +20,7 @@ export interface SnapshotConvertibleIssuance {
   date: string;
   custom_id: string;
   stakeholder: string;
-  investment_amount: OCFMonetary;
+  investment_amount?: OCFMonetary;
 }
 
 export interface SnapshotWarrantIssuance {

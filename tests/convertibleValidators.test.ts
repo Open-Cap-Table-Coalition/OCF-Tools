@@ -724,6 +724,21 @@ describe("convertible conversion drives the machine to completion", () => {
 // ---------------------------------------------------------------------------
 
 describe("convertible conversion through ocfValidator", () => {
+  it.each([undefined, null, { amount: 10, currency: "USD" }, { amount: "20", currency: "" }])(
+    "omits an unusable investment amount from the snapshot (%j)",
+    (investment_amount) => {
+      const context = validatePackage(
+        [{ id: "ci-1", object_type: "TX_CONVERTIBLE_ISSUANCE", security_id: "safe-1", stakeholder_id: "holder-a",
+          custom_id: "SAFE-1", date: "2021-01-01", investment_amount }],
+        [{ id: "holder-a" }],
+        [{ id: "common" }],
+      );
+      const row = context.snapshots[0].convertibles[0];
+      expect(row.custom_id).toBe("SAFE-1");
+      expect(row).not.toHaveProperty("investment_amount");
+    },
+  );
+
   // Unlike the runs above, this one goes through the driver: the date sort,
   // START, the end-of-day snapshots, and RUN_END. The package lists its
   // transactions newest first, so the run depends on the sort, including its
