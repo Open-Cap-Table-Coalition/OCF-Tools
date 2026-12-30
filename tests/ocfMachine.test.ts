@@ -68,7 +68,7 @@ describe("results render an issuer name that isn't a string", () => {
 
 describe("passthrough transaction types are no-ops unless their security was removed earlier", () => {
   // For a passthrough transaction, record any earlier-removal finding and keep processing.
-  it("leaves capTable and every channel deep-equal after TX_VESTING_START + TX_STOCK_CLASS_SPLIT", () => {
+  it("leaves capTable and every channel deep-equal after TX_STOCK_CLASS_SPLIT", () => {
     const seeded = baseContext({
       stockIssuances: [{ id: "si", security_id: "s" }] as any,
       convertibleIssuances: [{ id: "ci", security_id: "c" }] as any,
@@ -86,7 +86,6 @@ describe("passthrough transaction types are no-ops unless their security was rem
     const before = structuredClone(seeded);
 
     const actor = startSeeded(seeded);
-    actor.send(ev("TX_VESTING_START", { id: "vs", security_id: "s" }));
     actor.send(ev("TX_STOCK_CLASS_SPLIT", { id: "scs" }));
 
     const after = actor.getSnapshot();
@@ -94,14 +93,7 @@ describe("passthrough transaction types are no-ops unless their security was rem
     expect(after.context).toEqual(before);
   });
 
-  it("produces no finding for TX_VESTING_START (the fixture case)", () => {
-    const actor = startSeeded(baseContext());
-    actor.send(ev("TX_VESTING_START", { id: "vs", security_id: "s" }));
-    expect(actor.getSnapshot().context.findings).toHaveLength(0);
-    expect(actor.getSnapshot().value).toBe("capTable");
-  });
-
-  it("records a finding for one on a security an earlier transaction removed, as a real run does", () => {
+  it("records a finding for a vesting start on a security an earlier transaction removed, as a real run does", () => {
     const actor = startSeeded(contextAfterCancellation("CONVERTIBLE", "s"));
     actor.send(ev("TX_VESTING_START", { id: "vs", object_type: "TX_VESTING_START", security_id: "s", date: "2021-07-01" }));
 
@@ -277,7 +269,7 @@ describe("per-type collection placement", () => {
     expect(collection).toBe(EXPECTED_COLLECTION[key]);
   });
 
-  it("a passthrough type changes no security", () => {
+  it("a vesting start changes no security", () => {
     const before = baseContext({ equityCompensation: [{ id: "ec", security_id: "s" }] }).nodes;
     expect(nodes.applyTransaction(before, TX_DESCRIPTORS.TX_VESTING_START, {
       object_type: "TX_VESTING_START", id: "vest", security_id: "s",

@@ -37,6 +37,9 @@ import { TX_STOCK_REISSUANCE } from "./stock/tx_stock_reissuance";
 import { TX_STOCK_REPURCHASE } from "./stock/tx_stock_repurchase";
 import { TX_STOCK_RETRACTION } from "./stock/tx_stock_retraction";
 import { TX_STOCK_TRANSFER } from "./stock/tx_stock_transfer";
+import { TX_VESTING_START } from "./vesting/tx_vesting_start";
+import { TX_VESTING_EVENT } from "./vesting/tx_vesting_event";
+import { TX_VESTING_ACCELERATION } from "./vesting/tx_vesting_acceleration";
 
 export interface CollectionElement {
   stockIssuances: OCFStockIssuance;
@@ -72,16 +75,6 @@ export type VestingFamily = {
     : C;
 }[CollectionKey];
 
-/**
- * Keep this list in step with the issuance types that have vesting terms. The build checks the
- * match.
- */
-export const VESTING_FAMILIES = [
-  "stockIssuances",
-  "warrantIssuances",
-  "equityCompensation",
-] as const satisfies readonly VestingFamily[];
-
 export const TX_DESCRIPTORS = {
   // Reuse the current equity compensation descriptors for all seven older transaction names.
 
@@ -103,6 +96,10 @@ export const TX_DESCRIPTORS = {
   TX_PLAN_SECURITY_ACCEPTANCE,
   TX_PLAN_SECURITY_EXERCISE,
   TX_PLAN_SECURITY_RELEASE,
+  // Vesting leaves stock, warrants and equity grants outstanding.
+  TX_VESTING_START,
+  TX_VESTING_EVENT,
+  TX_VESTING_ACCELERATION,
   // A return credits a plan after the security's removal. An adjustment sets the plan's reserve and
   // needs no security.
   TX_STOCK_PLAN_RETURN_TO_POOL,
@@ -130,12 +127,8 @@ export const TX_DESCRIPTORS = {
   TX_PLAN_SECURITY_CANCELLATION,
   TX_PLAN_SECURITY_TRANSFER,
 
-  // The machine checks these transactions for earlier removal. Vesting leaves stock, warrants and
-  // equity grants outstanding. Successful passthrough transactions make no change to the outstanding
-  // securities.
-  TX_VESTING_START: { effect: "passthrough", lifecycle: "stays", families: VESTING_FAMILIES },
-  TX_VESTING_EVENT: { effect: "passthrough", lifecycle: "stays", families: VESTING_FAMILIES },
-  TX_VESTING_ACCELERATION: { effect: "passthrough", lifecycle: "stays", families: VESTING_FAMILIES },
+  // The machine checks these transactions for earlier removal. Successful passthrough transactions
+  // make no change to the outstanding securities.
   // A consolidation replaces several stock securities with one.
   TX_STOCK_CONSOLIDATION: { pool: "carriesStock", effect: "passthrough", lifecycle: "removes", families: ["stockIssuances"] },
   // Class and issuer transactions name no individual security. They have no entry on a security

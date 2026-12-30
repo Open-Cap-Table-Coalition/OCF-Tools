@@ -58,7 +58,16 @@ OCF has no separate object for a restricted stock award (RSA). It is a `TX_STOCK
 - **Vesting never conflicts with a removal.** A `TX_VESTING_START`, `TX_VESTING_EVENT` or `TX_VESTING_ACCELERATION` that names stock does not make the stock's cancellation, repurchase, conversion or reissuance fail, whatever its date. (#250)
 - **Vesting dated after a removal fails on the vesting transaction.** It fails `no-earlier-removal`, and the removal stays valid.
 - **After a partial cancellation or repurchase, vesting continues on the balance.** The transaction removes the original `security_id` even when shares remain, as OCF's [Traversing Transactions](https://github.com/Open-Cap-Table-Coalition/Open-Cap-Format-OCF/blob/main/docs/explainers/TraversingTransactions.md) explainer describes. Later vesting must name the stock in `balance_security_id`. Vesting that still names the original fails `no-earlier-removal`.
-- **Nothing checks the vesting itself.** The validator does not compare vesting transactions with the stock's vesting terms, its `vestings` list or the quantities cancelled.
+- **Nothing checks the vested quantities.** The validator does not work out how many shares have vested, so it does not compare an acceleration, a cancellation or a repurchase with them. (#252)
+
+## Vesting transactions
+
+These rules cover stock, warrants and equity compensation. The tests are in [`vestingReferences.test.ts`](../tests/vestingReferences.test.ts). (#252)
+
+- **Vesting names an issued security.** The `security_id` of a vesting start, event or acceleration belongs to stock, a warrant or equity compensation issued on or before the transaction's date. OCF gives convertibles no vesting terms, so vesting on one fails.
+- **A start or event names a condition of the right kind.** Its `vesting_condition_id` is in the security's vesting terms. A start names a `VESTING_START_DATE` condition and an event names a `VESTING_EVENT` condition. A security with no `vesting_terms_id` has no condition to name.
+- **Version 2 vesting events are not checked against a template.** An event that names an `event_id` instead of a condition gets only the security checks.
+- **A failed vesting transaction leaves its security uncertain.** Later checks on that security are blocked and name the vesting transaction. Other securities are unaffected.
 
 ## Removed securities
 

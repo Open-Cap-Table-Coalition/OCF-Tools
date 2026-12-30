@@ -3,7 +3,7 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { TX_DESCRIPTORS } from "../ocf_validator/validators";
 import { noEarlierRemoval, uniqueSecurityId } from "../ocf_validator/validators/checks";
 import { defineValidator } from "../ocf_validator/validators/checkKit";
-import { collection, validatePackage, validateWithShadow } from "./helpers";
+import { collection, validatePackage, validateWithShadow, vestingTermsRecord } from "./helpers";
 import { disagreements, explain, expectShadowExplained, shadowRows, EXPLANATIONS, type ShadowRow } from "./lifecycleShadow";
 
 // Compare each family chart with the issuance and removal checks. Check known
@@ -160,11 +160,14 @@ describe("where the chart and the checks disagree", () => {
     // The validator currently accepts vesting on the day a warrant is cancelled (#214).
     const context = validatePackage(
       [
-        { id: "wi-1", object_type: "TX_WARRANT_ISSUANCE", security_id: "war-1", stakeholder_id: "sh-1", date: "2021-01-01" },
+        { id: "wi-1", object_type: "TX_WARRANT_ISSUANCE", security_id: "war-1", stakeholder_id: "sh-1", vesting_terms_id: "vt-1", date: "2021-01-01" },
         { id: "wc-1", object_type: "TX_WARRANT_CANCELLATION", security_id: "war-1", date: "2021-06-01" },
         { id: "ve-1", object_type: "TX_VESTING_EVENT", security_id: "war-1", vesting_condition_id: "vc-1", date: "2021-06-01" },
       ],
       [{ id: "sh-1" }],
+      [],
+      [],
+      { vestingTerms: [vestingTermsRecord()] },
     );
     const rows = context.shadow;
 
@@ -281,15 +284,22 @@ describe("a disagreement nothing explains", () => {
     expect(shadowRows([{ ...issuance, object_type: "constructor" }])).toEqual([]);
   });
 
-  it.each([
+  it("explains vesting on a transferred convertible only when the full validator rejects its family", () => {
+    const transactions = [
+      issuance,
+      { ...cancellation, object_type: "TX_CONVERTIBLE_TRANSFER" },
+      { ...cancellation, object_type: "TX_VESTING_EVENT", id: "last" },
+    ];
+    // The comparison alone does not run vesting-security-issued.
+    const alone = disagreements(shadowRows(transactions));
+    expect(alone).toMatchObject([{ id: "last", state: "removed", allowed: false, reported: [] }]);
+    expect(alone.map(explain)).toEqual([undefined]);
+    expect(disagreements(validatePackage(transactions, [{ id: "sh-1" }]).shadow).map(explain)).toEqual(["wrong security family"]);
+  });
 
-    ["TX_CONVERTIBLE_ISSUANCE", "TX_CONVERTIBLE_TRANSFER", "TX_VESTING_EVENT", cancellation.date],
-  ])("flags the last step in %s → %s → %s", (issue, remove, last, date) => {
-    expect(() => validatePackage([
-      { ...issuance, object_type: issue },
-      { ...cancellation, object_type: remove },
-      { ...cancellation, object_type: last, id: "last", date },
-    ], [{ id: "sh-1" }])).toThrow(`${last} "last" on security "safe-1" (removed)`);
+  it("flags a convertible cancellation that fails because a vesting event names the convertible", () => {
+    const vesting = { ...cancellation, object_type: "TX_VESTING_EVENT", id: "vest" };
+    expect(() => validatePackage([issuance, cancellation, vesting], [{ id: "sh-1" }])).toThrow(/on security "safe-1" \(outstanding\): the chart allows it, and no-other-transactions reported it/);
   });
 
   it("agrees that a removed warrant cannot return shares to a stock plan", () => {

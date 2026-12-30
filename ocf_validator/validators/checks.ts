@@ -105,7 +105,8 @@ export const stockClassSplit = (context: DeepReadonly<CheckContext>, id: string)
 
 type DatedSecurity = { security_id: string; date: string };
 
-const removalBefore = (data: DatedSecurity, read: ReadField) => {
+/** The applied removal dated before this transaction, if any. */
+export const removalBefore = (data: DatedSecurity, read: ReadField) => {
   const removal = read(securityField(undefined, data.security_id, "removal"));
   return removal && removal.date < data.date ? removal : undefined;
 };

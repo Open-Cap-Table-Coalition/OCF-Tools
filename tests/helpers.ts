@@ -132,23 +132,34 @@ export const startSeeded = (context: OcfMachineContext & ContextSeed) =>
 export const ev = (type: string, data: Record<string, unknown> = {}): OcfMachineEvent =>
   ({ type, data } as unknown as OcfMachineEvent);
 
-/** A context whose package `transactions` and `stakeholders` lists are the ones given. */
+/** A context whose package `transactions`, `stakeholders` and `vestingTerms` lists are the ones given. */
 export const contextWith = (
-  overrides: ContextSeed & { transactions?: any[]; stakeholders?: { id: string }[] } = {},
+  overrides: ContextSeed & { transactions?: any[]; stakeholders?: { id: string }[]; vestingTerms?: { id: string }[] } = {},
 ): OcfMachineContext => {
-  const { transactions = [], stakeholders = [], ...rest } = overrides;
+  const { transactions = [], stakeholders = [], vestingTerms = [], ...rest } = overrides;
   return baseContext({
     ...rest,
     ocfPackageContent: {
       ...baseContext().ocfPackageContent,
       stakeholders,
       transactions,
+      vestingTerms,
     } as OcfMachineContext["ocfPackageContent"],
   });
 };
 
 /** A context whose stakeholder file holds one stakeholder, `id`. */
 export const withStakeholder = (id: string): OcfMachineContext => contextWith({ stakeholders: [{ id }] });
+
+/** Vesting terms with a condition for a vesting start (`vc-start`) and one for a vesting event (`vc-1`). */
+export const vestingTermsRecord = (id = "vt-1") => ({
+  id,
+  object_type: "VESTING_TERMS",
+  vesting_conditions: [
+    { id: "vc-start", trigger: { type: "VESTING_START_DATE" }, next_condition_ids: ["vc-1"] },
+    { id: "vc-1", trigger: { type: "VESTING_EVENT" }, next_condition_ids: [] },
+  ],
+});
 
 /** A transaction record of the given type on `security_id`, for building offenders and exempt records. */
 export const txRecord = (object_type: string, id: string, security_id = "sec1", date = "2021-06-01") => ({

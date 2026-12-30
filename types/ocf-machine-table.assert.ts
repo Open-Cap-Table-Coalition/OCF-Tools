@@ -5,7 +5,8 @@
 import type {
   OCFWarrantIssuance,
 } from "@opencaptablecoalition/ocf-types";
-import { TX_DESCRIPTORS, type VESTING_FAMILIES, type TxKey, type Descriptor, type DescriptorTable, type VestingFamily } from "../ocf_validator/validators";
+import { TX_DESCRIPTORS, type TxKey, type Descriptor, type DescriptorTable, type VestingFamily } from "../ocf_validator/validators";
+import type { VESTING_FAMILIES } from "../ocf_validator/validators/vesting/checks";
 import { defineValidator, underOlderName, type CheckContext, type CheckObject } from "../ocf_validator/validators/checkKit";
 import type { OLDER_NAMES } from "../ocf_validator/constants/constants";
 import { familyChecksFor } from "../ocf_validator/validators/checks";

@@ -15,6 +15,8 @@ import { baseContext } from "./helpers";
 const NO_EARLIER_REMOVAL = "no-earlier-removal";
 const NO_OTHER_TRANSACTIONS = "no-other-transactions";
 const SHADOWED = [NO_EARLIER_REMOVAL, NO_OTHER_TRANSACTIONS, "unique-security-id", "security-removed"];
+/** Checks outside the comparison that reject a security with no usable issuance. */
+const ISSUANCE_CHECKS = ["issuance-exists", "vesting-security-issued"];
 
 /** Package fields used to compare a transaction with its chart. */
 type Transaction = { id?: unknown; object_type: string; date: string; security_id?: unknown; security_ids?: unknown; [field: string]: unknown };
@@ -88,7 +90,7 @@ export function shadowRows(transactions: readonly Transaction[], run?: Run): Sha
     const actual = run?.visits[index];
     const skipped = run !== undefined && actual === undefined;
     const rules: readonly CheckObject<any>[] = "rules" in descriptor ? descriptor.rules : passthroughRules;
-    const checks = rules.filter((rule) => rule.run && (SHADOWED.includes(rule.id) || (skipped && rule.id === "issuance-exists")));
+    const checks = rules.filter((rule) => rule.run && (SHADOWED.includes(rule.id) || (skipped && ISSUANCE_CHECKS.includes(rule.id))));
     const runs = checks.map((check) => check.id).filter((id) => SHADOWED.includes(id));
     const replayed = skipped ? replay(context, transaction, checks) : undefined;
     if (replayed) context = replayed.context;
@@ -99,7 +101,7 @@ export function shadowRows(transactions: readonly Transaction[], run?: Run): Sha
     }
     const failed = findings.filter((f) => f.outcome === "failed");
     const reported = [...new Set(failed.map((f) => f.check).filter((id) => SHADOWED.includes(id)))];
-    const issuance = findings.find((f) => f.check === "issuance-exists" && f.severity === "error");
+    const issuance = findings.find((f) => ISSUANCE_CHECKS.includes(f.check) && f.severity === "error");
 
     for (const security of securitiesOf(transaction)) {
       let known = securities.get(security);
@@ -146,7 +148,7 @@ export const disagreements = (rows: readonly ShadowRow[]): ShadowRow[] =>
 
 /** Use the transaction and its history to identify each known reason for a disagreement. */
 export const EXPLANATIONS = {
-  "never issued": "The issuance-exists check found that the security was never issued.",
+  "never issued": "The issuance check found that the security was never issued.",
   /**
    * The two checks omit this transaction type. The full validator still rejects it because
    * issuance-exists requires an outstanding security.
@@ -188,6 +190,8 @@ export function explain(row: ShadowRow): Explanation | undefined {
     return "an earlier failure blocked the check";
   }
   if (refusedInSilence && row.state === "notIssued" && row.issuanceCheck === "failed") return "never issued";
+  if (refusedInSilence && row.state === "outstanding" && row.issuanceCheck === "failed" && row.family &&
+      !lifecycleFamilies(TX_DESCRIPTORS[row.object_type as keyof typeof TX_DESCRIPTORS]).includes(row.family)) return "wrong security family";
   if (!refusedInSilence || row.state !== "removed" || row.removedBy === undefined) return undefined;
 
   if (!row.family) return undefined;
