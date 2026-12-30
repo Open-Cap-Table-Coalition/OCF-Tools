@@ -67,7 +67,7 @@ These rules cover stock, warrants and equity compensation. The tests are in [`ve
 - **Vesting names an issued security.** The `security_id` of a vesting start, event or acceleration belongs to stock, a warrant or equity compensation issued on or before the transaction's date. OCF gives convertibles no vesting terms, so vesting on one fails.
 - **A start or event names a condition of the right kind.** Its `vesting_condition_id` is in the security's vesting terms. A start names a `VESTING_START_DATE` condition and an event names a `VESTING_EVENT` condition. A security with no `vesting_terms_id` has no condition to name.
 - **Version 2 vesting events are not checked against a template.** An event that names an `event_id` instead of a condition gets only the security checks.
-- **A failed vesting transaction leaves its security uncertain.** Later checks on that security are blocked and name the vesting transaction. Other securities are unaffected.
+- **A failed vesting transaction leaves its security uncertain.** If the security is outstanding, later checks that read its lifecycle are blocked and name the vesting transaction. Checks that do not read it, such as the condition check, still run. Vesting dated before the issuance does not affect the issuance, and other securities are unaffected.
 
 ## Removed securities
 

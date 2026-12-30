@@ -75,7 +75,7 @@ export const vestingConditionNamed = (trigger: Extract<OCFVestingTriggerType, "V
     run: (context, data, read) => {
       const { security_id, vesting_condition_id: conditionId, event_id } = data;
       // Version 2 of a vesting event names an event in a vesting template instead of a condition.
-      if (conditionId == null && event_id != null) return [];
+      if (trigger === "VESTING_EVENT" && conditionId == null && event_id != null) return [];
       // After a partial removal, vesting belongs to the balance security, which can have other terms.
       if (removalBefore(data, read)) return [];
       const issuance = vestingIssuance(read, security_id);

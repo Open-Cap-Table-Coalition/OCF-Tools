@@ -134,6 +134,13 @@ describe("vesting-condition-named", () => {
     ]);
   });
 
+  it("reports a start that names an event_id instead of a condition", () => {
+    const { vesting_condition_id: _, ...rest } = start;
+    expect(messageFor({ ...rest, event_id: "ipo" })).toEqual([
+      ["start", "vesting-condition-named", "failed", "The transaction has no vesting_condition_id."],
+    ]);
+  });
+
   it.each([[null], ["not a list"], [[null, {}, { id: "vesting-start" }]]])("reads malformed conditions (%j) without throwing", (vesting_conditions) => {
     const findings = messageFor(start, stock, [{ ...terms, vesting_conditions } as unknown as { id: string }]);
     expect(findings).toHaveLength(1);
