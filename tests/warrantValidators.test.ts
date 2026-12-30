@@ -16,6 +16,7 @@ import {
   expectFindingShape,
   type FailingScenarios,
   collection,
+  vestingTermsRecord,
 } from "./helpers";
 
 const MIGRATED_KEYS = [
@@ -656,7 +657,7 @@ describe("warrant exercise drives the machine to completion", () => {
   // legacy stock validator is not dragged into these runs; the exercise checks
   // find it in history regardless.
   const seedPackage = (transactions: Record<string, unknown>[]) =>
-    contextWith({ stakeholders: [{ id: "holder-a" }], transactions });
+    contextWith({ stakeholders: [{ id: "holder-a" }], vestingTerms: [vestingTermsRecord()], transactions });
 
   it("clears a fully valid exercise, removing the exercised warrant and recording no findings", () => {
     const issuance = { id: "wi-x", object_type: "TX_WARRANT_ISSUANCE", security_id: "war-sec", stakeholder_id: "holder-a", date: "2020-01-01" };

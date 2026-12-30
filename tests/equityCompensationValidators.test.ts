@@ -17,6 +17,7 @@ import {
   expectFindingShape,
   type FailingScenarios,
   collection,
+  vestingTermsRecord,
 } from "./helpers";
 
 const MIGRATED_KEYS = [
@@ -360,7 +361,7 @@ describe("equity compensation cancellation validity", () => {
     const issuance = { ...issuanceRecord("sec1"), stakeholder_id: "sh1", vesting_terms_id: "vt-1" };
     const vestingStart = { id: "vs-1", object_type: "TX_VESTING_START", security_id: "sec1", vesting_condition_id: "vc-start", date: "2020-01-01" };
 
-    const actor = startSeeded(contextWith({ stakeholders: [{ id: "sh1" }], transactions: [issuance, vestingStart, cancellationRecord] }));
+    const actor = startSeeded(contextWith({ stakeholders: [{ id: "sh1" }], vestingTerms: [vestingTermsRecord()], transactions: [issuance, vestingStart, cancellationRecord] }));
     actor.send(ev("TX_EQUITY_COMPENSATION_ISSUANCE", issuance));
     actor.send(ev("TX_VESTING_START", vestingStart));
     actor.send(ev("TX_EQUITY_COMPENSATION_CANCELLATION", cancellation()));

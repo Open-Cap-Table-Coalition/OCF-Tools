@@ -3,7 +3,7 @@ import { validateOcfPackage } from "../ocf_validator";
 import { errorResult } from "../ocf_validator/ocfMachine";
 import { TX_DESCRIPTORS } from "../ocf_validator/validators";
 import type { OcfMachineContext } from "../types/validator";
-import { baseContext, validatePackage, collection } from "./helpers";
+import { baseContext, validatePackage, collection, vestingTermsRecord } from "./helpers";
 
 // ---------------------------------------------------------------------------
 // A run that throws
@@ -101,8 +101,7 @@ describe("a transaction on a security an earlier transaction removed", () => {
     subject: { object_type: transaction.object_type, id: transaction.id },
   });
 
-  // A passthrough transaction has no validator, and an issuance would
-  // otherwise reuse the security_id unnoticed.
+  // An issuance would otherwise reuse the security_id unnoticed.
   it.each([
     { id: "ve-1", object_type: "TX_VESTING_EVENT", security_id: "safe-1", vesting_condition_id: "vc-1", date: "2021-07-01" },
     { id: "ci-2", object_type: "TX_CONVERTIBLE_ISSUANCE", security_id: "safe-1", stakeholder_id: "sh-1", date: "2021-07-01" },
@@ -194,11 +193,14 @@ describe("a transaction on a security an earlier transaction removed", () => {
     // no-other-transactions exempts vesting in a family that vests.
     const context = validatePackage(
       [
-        { id: "wi-1", object_type: "TX_WARRANT_ISSUANCE", security_id: "war-1", stakeholder_id: "sh-1", date: "2021-01-01" },
+        { id: "wi-1", object_type: "TX_WARRANT_ISSUANCE", security_id: "war-1", stakeholder_id: "sh-1", vesting_terms_id: "vt-1", date: "2021-01-01" },
         { id: "wc-1", object_type: "TX_WARRANT_CANCELLATION", security_id: "war-1", date: "2021-06-01" },
         { id: "ve-1", object_type: "TX_VESTING_EVENT", security_id: "war-1", vesting_condition_id: "vc-1", date: "2021-06-01" },
       ],
       [{ id: "sh-1" }],
+      [],
+      [],
+      { vestingTerms: [vestingTermsRecord()] },
     );
 
     expect(context.result).toBe("The validation of the OCF package for Test Co is complete and the package appears valid.");
